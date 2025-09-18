@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharmaco-Scribe | Your Pharmacy Study Companion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f7f8; /* Light cyan background */
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        /* Custom styles for a professional look */
+        .card {
+            @apply bg-white p-6 rounded-2xl shadow-lg border border-gray-200 transition-all duration-300 transform hover:-translate-y-2;
+        }
+        .page-snapshot {
+            @apply max-w-full h-auto rounded-lg shadow-xl;
+        }
+        .btn-primary {
+            @apply bg-gradient-to-r from-teal-500 to-cyan-600 text-white font-bold py-3 px-8 rounded-full shadow-lg transform transition-transform duration-300 hover:scale-105 focus:outline-none focus:ring-4 focus:ring-cyan-300;
+        }
+        .btn-secondary {
+             @apply bg-gray-200 text-gray-800 font-bold py-3 px-8 rounded-full shadow-lg transform transition-transform duration-300 hover:scale-105 hover:bg-gray-300 focus:outline-none focus:ring-4 focus:ring-gray-300;
+        }
+        /* Flashcard flip animation */
+        .flashcard-inner {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .flashcard-flipped .flashcard-inner {
+            transform: rotateY(180deg);
+        }
+        .flashcard-front, .flashcard-back {
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+        }
+        .flashcard-back {
+            transform: rotateY(180deg);
+        }
+        /* Modal styles */
+        .modal {
+            @apply fixed inset-0 flex items-center justify-center bg-black bg-opacity-70 z-50 transition-opacity duration-300;
+        }
+        .modal-content {
+            @apply bg-white p-8 rounded-xl shadow-2xl max-w-4xl w-full mx-4 relative;
+        }
+        /* Quiz Option Button Styles */
+        .quiz-option {
+            @apply bg-gray-100 border-2 border-gray-200 hover:bg-cyan-100 hover:border-cyan-400 text-gray-800 font-medium py-3 px-4 rounded-lg text-left transition-all duration-200 focus:outline-none;
+        }
+        .quiz-option-correct {
+            @apply bg-green-500 border-green-600 text-white hover:bg-green-600;
+        }
+        .quiz-option-incorrect {
+            @apply bg-red-500 border-red-600 text-white hover:bg-red-600;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+    
+    <div id="auth-container" class="fixed inset-0 bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center z-50">
+        <div class="bg-white p-10 rounded-2xl shadow-2xl text-center max-w-sm w-full">
+            <h1 class="text-4xl font-extrabold text-teal-600 mb-2">Pharmaco-Scribe</h1>
+            <p class="text-gray-500 mb-6">Login to track your progress.</p>
+            <div class="space-y-4">
+                <input type="text" id="username-input" placeholder="Enter your name" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <button id="login-btn" class="btn-primary w-full">Start Learning</button>
+            </div>
+             <p class="text-xs text-gray-400 mt-4">No password needed. Your name is used to save progress in this browser.</p>
+        </div>
+    </div>
+    
+    <div id="app-wrapper" class="hidden flex flex-col min-h-screen">
+        <nav class="bg-white shadow-md sticky top-0 z-40">
+            <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+                <a href="#home" class="text-2xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-teal-500 to-cyan-600 transition duration-300 hover:opacity-80">
+                    Pharmaco-Scribe
+                </a>
+                <div class="hidden md:flex items-center space-x-6">
+                    <a href="#home" class="nav-link text-gray-600 hover:text-teal-600 font-medium transition duration-300">Home</a>
+                    <a href="#search" class="nav-link text-gray-600 hover:text-teal-600 font-medium transition duration-300">Search</a>
+                    <a href="#topics" class="nav-link text-gray-600 hover:text-teal-600 font-medium transition duration-300">All Topics</a>
+                    <a href="#flashcards" class="nav-link text-gray-600 hover:text-teal-600 font-medium transition duration-300">Flashcards</a>
+                    <a href="#quiz" class="nav-link text-gray-600 hover:text-teal-600 font-medium transition duration-300">Quiz</a>
+                    <a href="#dashboard" class="nav-link text-gray-600 hover:text-teal-600 font-medium transition duration-300">Dashboard</a>
+                    <a href="#about" class="nav-link text-gray-600 hover:text-teal-600 font-medium transition duration-300">About</a>
+                </div>
+                <div class="flex items-center">
+                    <span id="welcome-user" class="text-gray-700 font-medium mr-4 hidden md:block"></span>
+                     <button id="logout-btn" class="bg-red-500 text-white px-4 py-2 rounded-full text-sm font-semibold hover:bg-red-600 transition-colors duration-300">
+                        <i class="fa-solid fa-right-from-bracket mr-2"></i>Logout
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container mx-auto p-4 flex-grow">
+            <section id="home" class="py-16 text-center">
+                <div class="card max-w-3xl mx-auto">
+                    <h1 class="text-5xl font-extrabold text-teal-700 mb-4">Welcome to Pharmaco-Scribe</h1>
+                    <p class="text-xl text-gray-600 mb-8">Your ultimate digital guide to pharmacy reference books. Search topics, test your knowledge, and track your progress.</p>
+                    <button id="install-app-btn" class="btn-primary hidden">
+                        <i class="fa-solid fa-download mr-2"></i> Install App
+                    </button>
+                </div>
+            </section>
+
+            <section id="search" class="py-8 hidden">
+                <h2 class="text-4xl font-bold text-gray-800 mb-8 text-center">Reference Book Search</h2>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8 max-w-2xl mx-auto">
+                    <input type="text" id="search-input" placeholder="e.g., Beta blockers, antibiotics..."
+                           class="flex-grow w-full p-4 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 transition duration-300 text-lg">
+                    <button id="search-button" class="btn-primary w-full sm:w-auto">
+                        Search
+                    </button>
+                </div>
+                <div id="search-results" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                    </div>
+            </section>
+            
+            <section id="topics" class="py-8 hidden">
+                 <h2 class="text-4xl font-bold text-gray-800 mb-8 text-center">Browse All Topics</h2>
+                 <div id="topics-list" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                     </div>
+            </section>
+            
+            <section id="dashboard" class="py-8 hidden">
+                <h2 class="text-4xl font-bold text-gray-800 mb-8 text-center">Your Performance Dashboard</h2>
+                <div class="card max-w-3xl mx-auto">
+                    <h3 class="text-2xl font-bold text-teal-700 mb-4">Quiz History</h3>
+                    <div id="quiz-history-container" class="space-y-3">
+                        <p class="text-gray-500">You haven't completed any quizzes yet. Take a quiz to see your scores here!</p>
+                    </div>
+                </div>
+            </section>
+
+            <div id="snapshot-modal" class="modal hidden">
+                <div class="modal-content">
+                    <button id="close-modal-btn" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 transition-colors duration-300">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                    <div id="snapshot-content-container" class="space-y-6">
+                        </div>
+                </div>
+            </div>
+
+            <section id="flashcards" class="py-8 hidden flex flex-col items-center">
+                <h2 class="text-4xl font-bold text-gray-800 mb-8 text-center">Flashcards</h2>
+                <div class="w-full max-w-lg flashcard">
+                    <div id="flashcard-card" class="relative flashcard-inner w-full h-[400px]">
+                        <div id="flashcard-front" class="absolute inset-0 card flex items-center justify-center text-center p-8 bg-cyan-50 border-t-4 border-cyan-600">
+                            <p class="text-2xl font-semibold text-gray-800" id="flashcard-question"></p>
+                        </div>
+                        <div id="flashcard-back" class="absolute inset-0 card flex items-center justify-center text-center p-8 bg-gray-50 border-t-4 border-gray-600">
+                            <p class="text-xl text-gray-700" id="flashcard-answer"></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex gap-4 mt-8">
+                    <button id="flip-card-btn" class="btn-primary">Flip</button>
+                    <button id="next-card-btn" class="btn-secondary">Next</button>
+                </div>
+            </section>
+
+            <section id="quiz" class="py-8 hidden flex flex-col items-center">
+                <h2 class="text-4xl font-bold text-gray-800 mb-8 text-center">Quiz Time!</h2>
+                <div id="quiz-card" class="card w-full max-w-2xl">
+                    <p id="quiz-question" class="text-xl font-semibold text-gray-800 mb-6"></p>
+                    <div id="quiz-options" class="grid gap-4">
+                        </div>
+                    <div id="quiz-result" class="mt-8 text-center hidden">
+                        <p id="quiz-score" class="text-3xl font-bold text-teal-600 mb-4"></p>
+                        <div class="flex gap-4 justify-center">
+                             <button id="restart-quiz-btn" class="btn-primary">Restart Quiz</button>
+                        </div>
+                    </div>
+                     <div class="text-center mt-6">
+                        <button id="next-quiz-btn" class="btn-primary hidden">Next Question</button>
+                     </div>
+                </div>
+            </section>
+
+            <section id="about" class="py-8 hidden text-center">
+                <div class="card max-w-3xl mx-auto">
+                    <h2 class="text-4xl font-bold text-gray-800 mb-4">About Pharmaco-Scribe</h2>
+                    <p class="text-gray-600 text-lg mb-6">
+                        This prototype for the **Avishkar** competition is an EdTech tool designed to help pharmacy students learn more effectively. It provides structured, accessible content from key reference books, replacing the need for unreliable online notes and enhancing study with interactive tools.
+                    </p>
+                    <div class="bg-gray-100 p-6 rounded-lg text-left space-y-2">
+                        <p class="font-semibold text-gray-700 text-lg">Project: <span class="font-bold text-teal-600">Pharmaco-Scribe</span></p>
+                        <p class="font-semibold text-gray-700 text-lg">Competition: <span class="font-bold text-teal-600">Avishkar</span></p>
+                         <hr class="my-3">
+                        <p class="font-semibold text-gray-700 text-lg">Developed by:</p>
+                        <ul class="list-disc list-inside ml-4 text-teal-600 font-bold">
+                            <li>Tejas Shirsath</li>
+                            <li>Aditya Pol</li>
+                        </ul>
+                        <p class="font-semibold text-gray-700 text-lg mt-2">Mentor:</p>
+                        <p class="text-teal-600 font-bold ml-4">Prof. Pratibha Bhalerao Ma'am</p>
+                        <p class="font-semibold text-gray-700 text-lg mt-2">College:</p>
+                        <p class="text-teal-600 font-bold ml-4">Pravara Rural College Of Pharmacy</p>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="bg-gray-800 text-white text-center py-5 mt-auto">
+            <p>&copy; 2025 Pharmaco-Scribe. Developed for Avishkar by Tejas Shirsath & Aditya Pol.</p>
+        </footer>
+    </div>
+
+    <script>
+        // --- DATA LAYER (Expanded) ---
+        const appData = [
+            // Cardiovascular Drugs
+            {
+                "topic": "Beta Blockers", "book": "KD Tripathi", "page": "250",
+                "summary": "Beta-adrenergic blocking agents competitively antagonize the effects of catecholamines at β-adrenergic receptors. They are widely used to manage hypertension, angina pectoris, cardiac arrhythmias, myocardial infarction, and heart failure. They reduce heart rate, myocardial contractility, and blood pressure.",
+                "keyPoints": ["Block beta-adrenergic receptors", "Lower heart rate and contractility", "Reduce blood pressure", "Treat hypertension, angina, arrhythmias"],
+                "imagePath": "https://placehold.co/800x600/0d9488/ffffff?text=Beta+Blockers",
+                "flashcardQuestion": "What is the primary mechanism of action of beta blockers?", "flashcardAnswer": "To competitively block beta-adrenergic receptors from the effects of catecholamines like epinephrine.",
+                "quiz": {"question": "Which of the following conditions are Beta Blockers primarily used to treat?", "options": ["Hyperglycemia", "Hypertension", "Anemia", "Insomnia"], "correctAnswer": "Hypertension"}
+            },
+            {
+                "topic": "ACE Inhibitors", "book": "Lippincott Illustrated Reviews", "page": "288",
+                "summary": "Angiotensin-Converting Enzyme (ACE) inhibitors block the enzyme that converts angiotensin I to the potent vasoconstrictor angiotensin II. This leads to vasodilation, reduced blood pressure, and decreased aldosterone secretion. They are a first-line treatment for hypertension and heart failure.",
+                "keyPoints": ["Inhibit Angiotensin-Converting Enzyme (ACE)", "Reduce production of Angiotensin II", "Cause vasodilation and lower BP", "A characteristic side effect is a dry, persistent cough"],
+                "imagePath": "https://placehold.co/800x600/0e7490/ffffff?text=ACE+Inhibitors",
+                "flashcardQuestion": "What is a distinctive and common side effect of ACE inhibitors?", "flashcardAnswer": "A persistent dry cough, which occurs due to increased levels of bradykinin.",
+                "quiz": {"question": "A common and distinctive side effect of ACE inhibitors is:", "options": ["A dry cough", "Drowsiness", "Rash", "Nausea"], "correctAnswer": "A dry cough"}
+            },
+            {
+                "topic": "Diuretics", "book": "KD Tripathi", "page": "305",
+                "summary": "Diuretics are drugs that increase the rate of urine formation. They act on the kidneys to enhance the excretion of sodium (natriuresis) and water. They are essential in treating conditions involving fluid retention (edema) and hypertension.",
+                "keyPoints": ["Increase urine output", "Enhance sodium and water excretion", "Major types: Thiazides, Loop diuretics, Potassium-sparing", "Treat edema and hypertension"],
+                "imagePath": "https://placehold.co/800x600/155e75/ffffff?text=Diuretics",
+                "flashcardQuestion": "What is the main physiological effect of diuretics?", "flashcardAnswer": "To increase the excretion of sodium and water from the body by acting on the kidneys.",
+                "quiz": {"question": "Diuretics are used to treat all of the following EXCEPT:", "options": ["Hypertension", "Edema", "Heart failure", "Insomnia"], "correctAnswer": "Insomnia"}
+            },
+            {
+                "topic": "Statins", "book": "Goodman & Gilman's", "page": "345",
+                "summary": "Statins are HMG-CoA reductase inhibitors, the rate-limiting enzyme in cholesterol synthesis. By inhibiting cholesterol production in the liver, they effectively lower LDL ('bad') cholesterol levels and are a cornerstone in preventing cardiovascular disease.",
+                "keyPoints": ["Inhibit HMG-CoA reductase", "Lower LDL cholesterol", "First-line for hypercholesterolemia", "Prevent cardiovascular events"],
+                "imagePath": "https://placehold.co/800x600/0891b2/ffffff?text=Statins",
+                "flashcardQuestion": "What is the key enzyme targeted by statin drugs?", "flashcardAnswer": "HMG-CoA reductase, which is involved in the synthesis of cholesterol.",
+                "quiz": {"question": "What is the primary therapeutic use of statins?", "options": ["Treating high blood pressure", "Lowering blood sugar", "Reducing cholesterol levels", "Curing infections"], "correctAnswer": "Reducing cholesterol levels"}
+            },
+            {
+                "topic": "Anticoagulants", "book": "Rang & Dale's Pharmacology", "page": "180",
+                "summary": "Commonly known as 'blood thinners,' anticoagulants are drugs that prevent the formation of blood clots (thrombi). They do not dissolve existing clots but prevent new ones from forming or existing ones from enlarging. Examples include warfarin and heparin.",
+                "keyPoints": ["Prevent blood clot formation", "Used for DVT, atrial fibrillation, stroke prevention", "Major risk is bleeding", "Monitored via INR (for warfarin)"],
+                "imagePath": "https://placehold.co/800x600/06b6d4/ffffff?text=Anticoagulants",
+                "flashcardQuestion": "What is a major risk associated with anticoagulant therapy?", "flashcardAnswer": "An increased risk of bleeding (hemorrhage), which can range from minor bruising to life-threatening internal bleeding.",
+                "quiz": {"question": "Which of the following is a common oral anticoagulant?", "options": ["Aspirin", "Paracetamol", "Warfarin", "Ibuprofen"], "correctAnswer": "Warfarin"}
+            },
+            // CNS Drugs
+            {
+                "topic": "Opioid Analgesics", "book": "Goodman & Gilman's", "page": "450",
+                "summary": "Opioid analgesics are potent pain relievers that act on opioid receptors (mu, kappa, delta) in the central nervous system. They are used for moderate to severe pain but carry a high risk of tolerance, dependence, and respiratory depression.",
+                "keyPoints": ["Act on opioid receptors in the CNS", "Used for moderate to severe pain", "High risk of addiction and respiratory depression", "Examples: Morphine, Fentanyl, Oxycodone"],
+                "imagePath": "https://placehold.co/800x600/f97316/ffffff?text=Opioids",
+                "flashcardQuestion": "What is the most serious adverse effect of opioid analgesics?", "flashcardAnswer": "Respiratory depression, which is the dose-limiting side effect and the primary cause of death in overdose.",
+                "quiz": {"question": "Which of the following is NOT a typical side effect of Opioids?", "options": ["Constipation", "Nausea", "Respiratory depression", "Increased alertness"], "correctAnswer": "Increased alertness"}
+            },
+            {
+                "topic": "Antidepressants (SSRIs)", "book": "Stahl's Essential Psychopharmacology", "page": "210",
+                "summary": "Selective Serotonin Reuptake Inhibitors (SSRIs) are a class of antidepressants that increase the extracellular level of serotonin by limiting its reabsorption into the presynaptic cell. They are the most widely prescribed antidepressants due to their effectiveness and favorable safety profile.",
+                "keyPoints": ["Selectively inhibit serotonin reuptake", "Increase serotonin levels in the synapse", "First-line treatment for depression and anxiety disorders", "Take several weeks to exert full effect"],
+                "imagePath": "https://placehold.co/800x600/ea580c/ffffff?text=Antidepressants",
+                "flashcardQuestion": "What does SSRI stand for?", "flashcardAnswer": "Selective Serotonin Reuptake Inhibitor.",
+                "quiz": {"question": "SSRI stands for:", "options": ["Systemic Serotonin Regulating Inhibitor", "Selective Serotonin Reuptake Inhibitor", "Serotonin-Specific Reversal Initiator", "Synaptic Serotonin Regulator Inducer"], "correctAnswer": "Selective Serotonin Reuptake Inhibitor"}
+            },
+             {
+                "topic": "Benzodiazepines", "book": "KD Tripathi", "page": "400",
+                "summary": "Benzodiazepines are a class of psychoactive drugs used to treat a range of conditions, including anxiety, insomnia, and seizures. They enhance the effect of the neurotransmitter GABA at the GABA-A receptor, resulting in sedative, hypnotic, anxiolytic, anticonvulsant, and muscle relaxant properties.",
+                "keyPoints": ["Enhance the effect of GABA", "Used for anxiety, insomnia, seizures", "Risk of dependence and withdrawal symptoms", "Examples: Diazepam, Lorazepam, Alprazolam"],
+                "imagePath": "https://placehold.co/800x600/f59e0b/ffffff?text=Benzodiazepines",
+                "flashcardQuestion": "What neurotransmitter's effect is enhanced by benzodiazepines?", "flashcardAnswer": "GABA (gamma-aminobutyric acid), the primary inhibitory neurotransmitter in the brain.",
+                "quiz": {"question": "Which class of drugs is commonly used as both sedatives and hypnotics?", "options": ["NSAIDs", "Beta blockers", "Benzodiazepines", "Antibiotics"], "correctAnswer": "Benzodiazepines"}
+            },
+            // Anti-inflammatory & Anti-allergic
+            {
+                "topic": "NSAIDs", "book": "Rang & Dale's Pharmacology", "page": "600",
+                "summary": "Non-steroidal anti-inflammatory drugs (NSAIDs) reduce pain, fever, and inflammation by inhibiting cyclooxygenase (COX) enzymes, which are responsible for the synthesis of prostaglandins. Common side effects include gastrointestinal irritation.",
+                "keyPoints": ["Inhibit COX-1 and/or COX-2 enzymes", "Analgesic, antipyretic, and anti-inflammatory effects", "Risk of GI ulcers and bleeding", "Examples: Ibuprofen, Naproxen, Aspirin"],
+                "imagePath": "https://placehold.co/800x600/4f46e5/ffffff?text=NSAIDs",
+                "flashcardQuestion": "How do NSAIDs exert their anti-inflammatory effect?", "flashcardAnswer": "By inhibiting cyclooxygenase (COX) enzymes, thereby reducing the production of inflammatory prostaglandins.",
+                "quiz": {"question": "NSAIDs primarily work by inhibiting which enzymes?", "options": ["Lipoxygenase", "Cyclooxygenase (COX)", "ACE", "HMG-CoA Reductase"], "correctAnswer": "Cyclooxygenase (COX)"}
+            },
+            {
+                "topic": "Antihistamines", "book": "Katzung & Trevor's", "page": "125",
+                "summary": "Antihistamines are drugs that treat allergic rhinitis, common cold, influenza, and other allergies. They act by blocking the action of histamine at H1 receptors. They are classified as first-generation (sedating) or second-generation (non-sedating).",
+                "keyPoints": ["Block histamine H1 receptors", "Treat allergic reactions like urticaria and rhinitis", "First-gen (e.g., Diphenhydramine) cause drowsiness", "Second-gen (e.g., Loratadine) are non-sedating"],
+                "imagePath": "https://placehold.co/800x600/6366f1/ffffff?text=Antihistamines",
+                "flashcardQuestion": "What is a major difference between first and second-generation antihistamines?", "flashcardAnswer": "First-generation antihistamines cross the blood-brain barrier and cause significant sedation, while second-generation ones do not.",
+                "quiz": {"question": "Which type of antihistamine is generally non-sedating?", "options": ["First-generation", "Second-generation", "Third-generation", "All of the above"], "correctAnswer": "Second-generation"}
+            },
+             {
+                "topic": "Corticosteroids", "book": "Goodman & Gilman's", "page": "1450",
+                "summary": "Corticosteroids are powerful anti-inflammatory and immunosuppressive agents that mimic the action of endogenous glucocorticoids. They are used to treat a wide variety of inflammatory and autoimmune conditions like asthma, rheumatoid arthritis, and allergies.",
+                "keyPoints": ["Potent anti-inflammatory effects", "Immunosuppressive", "Used for asthma, arthritis, allergic reactions", "Long-term use has significant side effects"],
+                "imagePath": "https://placehold.co/800x600/8b5cf6/ffffff?text=Corticosteroids",
+                "flashcardQuestion": "What are the two main therapeutic effects of corticosteroids?", "flashcardAnswer": "They are powerfully anti-inflammatory and immunosuppressive.",
+                "quiz": {"question": "Corticosteroids are primarily used for their:", "options": ["Analgesic effects", "Anti-inflammatory effects", "Antiviral effects", "Antimicrobial effects"], "correctAnswer": "Anti-inflammatory effects"}
+            },
+            // Antimicrobials
+            {
+                "topic": "Antibiotics (Penicillins)", "book": "KD Tripathi", "page": "120",
+                "summary": "Penicillins are a group of beta-lactam antibiotics used in the treatment of bacterial infections. They are bactericidal and act by inhibiting the synthesis of the bacterial peptidoglycan cell wall. Resistance through beta-lactamase production is a major clinical issue.",
+                "keyPoints": ["Beta-lactam antibiotic", "Inhibit bacterial cell wall synthesis", "Bactericidal action", "Resistance via beta-lactamase is common"],
+                "imagePath": "https://placehold.co/800x600/16a34a/ffffff?text=Antibiotics",
+                "flashcardQuestion": "What is the mechanism of action for Penicillin antibiotics?", "flashcardAnswer": "They inhibit the synthesis of the peptidoglycan layer of the bacterial cell wall, leading to cell lysis.",
+                "quiz": {"question": "Which term describes an antibiotic that kills bacteria directly?", "options": ["Bacteriostatic", "Bactericidal", "Antiviral", "Antifungal"], "correctAnswer": "Bactericidal"}
+            },
+            {
+                "topic": "Antifungal Drugs (Azoles)", "book": "Lippincott Illustrated Reviews", "page": "450",
+                "summary": "Azole antifungals are a major class of drugs used to treat fungal infections. They work by inhibiting the enzyme lanosterol 14-alpha-demethylase, which is necessary for the conversion of lanosterol to ergosterol, an essential component of the fungal cell membrane.",
+                "keyPoints": ["Inhibit ergosterol synthesis", "Disrupt fungal cell membrane integrity", "Broad-spectrum activity", "Examples: Fluconazole, Itraconazole"],
+                "imagePath": "https://placehold.co/800x600/059669/ffffff?text=Antifungals",
+                "flashcardQuestion": "What is the primary target of azole antifungal drugs?", "flashcardAnswer": "The synthesis of ergosterol, a key component of the fungal cell membrane.",
+                "quiz": {"question": "Antifungal drugs are used to treat infections caused by:", "options": ["Bacteria", "Viruses", "Fungi", "Parasites"], "correctAnswer": "Fungi"}
+            },
+            {
+                "topic": "Antivirals (Acyclovir)", "book": "Lippincott Illustrated Reviews", "page": "400",
+                "summary": "Antiviral drugs are used to treat viral infections. Acyclovir, for instance, is highly effective against herpes viruses. It is a prodrug that is converted to its active form by a viral enzyme (thymidine kinase), then inhibits viral DNA polymerase, halting viral replication.",
+                "keyPoints": ["Treat viral infections", "Acyclovir inhibits viral DNA polymerase", "Highly specific to infected cells", "Used for herpes simplex and varicella-zoster"],
+                "imagePath": "https://placehold.co/800x600/047857/ffffff?text=Antivirals",
+                "flashcardQuestion": "How does Acyclovir achieve specificity for virus-infected cells?", "flashcardAnswer": "It requires a viral enzyme, thymidine kinase, for its initial activation, so it is primarily activated only within infected cells.",
+                "quiz": {"question": "Antivirals primarily work by:", "options": ["Destroying the host cells", "Killing the virus directly", "Inhibiting viral replication", "Preventing bacterial growth"], "correctAnswer": "Inhibiting viral replication"}
+            },
+             // Endocrine Drugs
+            {
+                "topic": "Insulin", "book": "Harrison's Principles", "page": "1160",
+                "summary": "Insulin is a peptide hormone produced by beta cells of the pancreatic islets, and it is central to regulating carbohydrate and fat metabolism in the body. It is used as a medication to treat high blood glucose in diabetes mellitus. Various preparations exist with different onsets and durations of action.",
+                "keyPoints": ["Regulates blood glucose", "Promotes glucose uptake into cells", "Essential treatment for Type 1 Diabetes", "Classified by duration: rapid, short, intermediate, long-acting"],
+                "imagePath": "https://placehold.co/800x600/ca8a04/ffffff?text=Insulin",
+                "flashcardQuestion": "What is the primary role of insulin in the body?", "flashcardAnswer": "To lower blood glucose levels by facilitating glucose uptake from the blood into muscle, fat, and liver cells.",
+                "quiz": {"question": "Insulin is a hormone that critically regulates:", "options": ["Cholesterol", "Blood pressure", "Blood glucose", "Body temperature"], "correctAnswer": "Blood glucose"}
+            },
+             {
+                "topic": "Metformin", "book": "KD Tripathi", "page": "275",
+                "summary": "Metformin is a first-line oral medication for the treatment of type 2 diabetes. Its primary mechanism of action is to decrease hepatic glucose production (gluconeogenesis). It also increases insulin sensitivity in peripheral tissues. Unlike many other diabetes drugs, it does not cause weight gain.",
+                "keyPoints": ["First-line drug for Type 2 Diabetes", "Decreases liver glucose production", "Increases insulin sensitivity", "Does not typically cause hypoglycemia or weight gain"],
+                "imagePath": "https://placehold.co/800x600/a16207/ffffff?text=Metformin",
+                "flashcardQuestion": "What is the main way Metformin helps control blood sugar?", "flashcardAnswer": "By reducing the amount of glucose produced by the liver.",
+                "quiz": {"question": "Which of the following is the primary mechanism of Metformin?", "options": ["Stimulating insulin release", "Slowing carbohydrate absorption", "Decreasing hepatic glucose production", "Increasing glucose excretion"], "correctAnswer": "Decreasing hepatic glucose production"}
+            },
+        ];
+
+        // --- CORE APP LOGIC ---
+
+        // DOM Elements
+        const authContainer = document.getElementById('auth-container');
+        const appWrapper = document.getElementById('app-wrapper');
+        const loginBtn = document.getElementById('login-btn');
+        const usernameInput = document.getElementById('username-input');
+        const logoutBtn = document.getElementById('logout-btn');
+        const welcomeUserEl = document.getElementById('welcome-user');
+        
+        const sections = {
+            home: document.getElementById('home'),
+            search: document.getElementById('search'),
+            topics: document.getElementById('topics'),
+            flashcards: document.getElementById('flashcards'),
+            quiz: document.getElementById('quiz'),
+            dashboard: document.getElementById('dashboard'),
+            about: document.getElementById('about')
+        };
+        const allSections = Object.values(sections);
+        let currentUser = null;
+        let deferredPrompt;
+
+        // --- AUTHENTICATION & USER DATA ---
+        
+        function login() {
+            const username = usernameInput.value.trim();
+            if (username === "") {
+                alert("Please enter your name.");
+                return;
+            }
+            let users = JSON.parse(localStorage.getItem('pharmaUsers')) || {};
+            if (!users[username]) {
+                users[username] = { name: username, quizHistory: [] };
+            }
+            currentUser = users[username];
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            localStorage.setItem('pharmaUsers', JSON.stringify(users));
+            initializeApp();
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            authContainer.style.display = 'flex';
+            appWrapper.classList.add('hidden');
+        }
+        
+        function checkLoginStatus() {
+            const storedUser = localStorage.getItem('currentUser');
+            if (storedUser) {
+                currentUser = JSON.parse(storedUser);
+                initializeApp();
+            } else {
+                authContainer.style.display = 'flex';
+                appWrapper.classList.add('hidden');
+            }
+        }
+        
+        function initializeApp() {
+            authContainer.style.display = 'none';
+            appWrapper.classList.remove('hidden');
+            appWrapper.classList.add('flex');
+            welcomeUserEl.textContent = `Welcome, ${currentUser.name}!`;
+            
+            // Initial page load logic
+            const initialSection = window.location.hash ? window.location.hash.substring(1) : 'home';
+            showSection(sections[initialSection] ? initialSection : 'home');
+            renderTopicsPage();
+        }
+        
+        function saveUserData() {
+            if (!currentUser) return;
+            let users = JSON.parse(localStorage.getItem('pharmaUsers')) || {};
+            users[currentUser.name] = currentUser;
+            localStorage.setItem('pharmaUsers', JSON.stringify(users));
+             localStorage.setItem('currentUser', JSON.stringify(currentUser));
+        }
+        
+        // --- NAVIGATION ---
+        
+        function showSection(id) {
+            allSections.forEach(section => section.classList.add('hidden'));
+            if (sections[id]) {
+                sections[id].classList.remove('hidden');
+                window.location.hash = id;
+            }
+            // Trigger specific loaders for interactive sections
+            if (id === 'flashcards') loadFlashcard();
+            if (id === 'quiz') startQuiz();
+            if (id === 'dashboard') renderDashboard();
+        }
+
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const sectionId = link.getAttribute('href').substring(1);
+                showSection(sectionId);
+            });
+        });
+        
+        // --- PWA INSTALL ---
+        const installBtn = document.getElementById('install-app-btn');
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBtn.classList.remove('hidden');
+        });
+
+        installBtn.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                console.log(`User response: ${outcome}`);
+                deferredPrompt = null;
+                installBtn.classList.add('hidden');
+            }
+        });
+        
+        // --- SEARCH LOGIC ---
+        const searchInput = document.getElementById('search-input');
+        const searchButton = document.getElementById('search-button');
+        const searchResultsContainer = document.getElementById('search-results');
+        const snapshotModal = document.getElementById('snapshot-modal');
+        const snapshotContentContainer = document.getElementById('snapshot-content-container');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+
+        function performSearch() {
+            const query = searchInput.value.toLowerCase().trim();
+            const results = appData.filter(item =>
+                item.topic.toLowerCase().includes(query) ||
+                item.summary.toLowerCase().includes(query) ||
+                item.book.toLowerCase().includes(query)
+            );
+            renderSearchResults(results);
+        }
+
+        function renderSearchResults(results) {
+            searchResultsContainer.innerHTML = '';
+            if (results.length === 0) {
+                searchResultsContainer.innerHTML = '<p class="text-center text-gray-500 col-span-full">No results found.</p>';
+                return;
+            }
+            results.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card cursor-pointer space-y-2';
+                card.innerHTML = `
+                    <h3 class="text-xl font-bold text-teal-700">${item.topic}</h3>
+                    <p class="text-sm text-gray-500">From: <span class="font-medium text-gray-700">${item.book}</span></p>
+                    <p class="text-gray-700">${item.summary.slice(0, 100)}...</p>
+                `;
+                card.addEventListener('click', () => showSnapshot(item));
+                searchResultsContainer.appendChild(card);
+            });
+        }
+        
+        function showSnapshot(item) {
+            snapshotContentContainer.innerHTML = `
+                <div class="flex flex-col md:flex-row items-start gap-8">
+                    <img src="${item.imagePath}" alt="${item.topic}" class="w-full h-auto rounded-lg shadow-xl object-contain md:w-1/2">
+                    <div class="prose max-w-none md:w-1/2">
+                        <h3 class="text-3xl font-bold text-teal-700">${item.topic}</h3>
+                        <p class="text-gray-600 font-medium">From: ${item.book}, Page ${item.page}</p>
+                        <p>${item.summary}</p>
+                        <h4 class="text-xl font-semibold mt-6 mb-2">Key Points</h4>
+                        <ul class="list-disc list-inside space-y-1">
+                            ${item.keyPoints.map(point => `<li>${point}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+            `;
+            snapshotModal.classList.remove('hidden');
+        }
+
+        // --- "ALL TOPICS" PAGE LOGIC ---
+        function renderTopicsPage() {
+            const topicsListContainer = document.getElementById('topics-list');
+            topicsListContainer.innerHTML = '';
+            appData.sort((a,b) => a.topic.localeCompare(b.topic)).forEach(item => {
+                 const topicEl = document.createElement('div');
+                 topicEl.className = 'bg-white p-4 rounded-lg shadow-md hover:shadow-xl hover:bg-cyan-50 transition-all duration-300 cursor-pointer text-center';
+                 topicEl.innerHTML = `<h3 class="font-semibold text-teal-800">${item.topic}</h3>`;
+                 topicEl.addEventListener('click', () => showSnapshot(item));
+                 topicsListContainer.appendChild(topicEl);
+            });
+        }
+        
+        // --- DASHBOARD LOGIC ---
+        function renderDashboard() {
+            const container = document.getElementById('quiz-history-container');
+            container.innerHTML = '';
+            if (!currentUser || currentUser.quizHistory.length === 0) {
+                 container.innerHTML = '<p class="text-gray-500">You haven\'t completed any quizzes yet. Your scores will appear here!</p>';
+                 return;
+            }
+            
+            // Show newest first
+            const reversedHistory = [...currentUser.quizHistory].reverse();
+            
+            reversedHistory.forEach(record => {
+                const date = new Date(record.date).toLocaleString();
+                const scoreEl = document.createElement('div');
+                scoreEl.className = 'bg-gray-100 p-4 rounded-lg flex justify-between items-center';
+                scoreEl.innerHTML = `
+                    <div>
+                        <p class="font-bold text-teal-700">Score: ${record.score}/${record.total}</p>
+                        <p class="text-sm text-gray-500">${date}</p>
+                    </div>
+                    <span class="text-2xl font-bold ${record.score / record.total >= 0.8 ? 'text-green-500' : 'text-orange-500'}">${Math.round((record.score / record.total) * 100)}%</span>
+                `;
+                container.appendChild(scoreEl);
+            });
+        }
+
+        // --- FLASHCARD LOGIC ---
+        const flashcardCard = document.getElementById('flashcard-card');
+        const flashcardQuestionEl = document.getElementById('flashcard-question');
+        const flashcardAnswerEl = document.getElementById('flashcard-answer');
+        const flipCardBtn = document.getElementById('flip-card-btn');
+        const nextCardBtn = document.getElementById('next-card-btn');
+        let currentFlashcardIndex = -1;
+        let flashcardData = appData.filter(item => item.flashcardQuestion);
+
+        function loadFlashcard() {
+            let newIndex;
+            do {
+                newIndex = Math.floor(Math.random() * flashcardData.length);
+            } while (newIndex === currentFlashcardIndex);
+            currentFlashcardIndex = newIndex;
+
+            const card = flashcardData[currentFlashcardIndex];
+            flashcardQuestionEl.textContent = card.flashcardQuestion;
+            flashcardAnswerEl.textContent = card.flashcardAnswer;
+            flashcardCard.classList.remove('flashcard-flipped');
+        }
+        
+        // --- QUIZ LOGIC ---
+        const quizQuestionEl = document.getElementById('quiz-question');
+        const quizOptionsEl = document.getElementById('quiz-options');
+        const quizResultEl = document.getElementById('quiz-result');
+        const quizScoreEl = document.getElementById('quiz-score');
+        const nextQuizBtn = document.getElementById('next-quiz-btn');
+        const restartQuizBtn = document.getElementById('restart-quiz-btn');
+        let quizState = {};
+
+        function startQuiz() {
+            const quizData = appData.filter(item => item.quiz);
+            quizState = {
+                questions: quizData.sort(() => 0.5 - Math.random()).slice(0, 5),
+                currentQuestionIndex: 0,
+                score: 0
+            };
+            quizResultEl.classList.add('hidden');
+            loadQuizQuestion();
+        }
+
+        function loadQuizQuestion() {
+            if (quizState.currentQuestionIndex >= quizState.questions.length) {
+                showQuizResult();
+                return;
+            }
+            const currentQuestion = quizState.questions[quizState.currentQuestionIndex].quiz;
+            quizQuestionEl.textContent = `Q: ${currentQuestion.question}`;
+            quizOptionsEl.innerHTML = '';
+
+            currentQuestion.options.sort(() => 0.5 - Math.random()).forEach(option => {
+                const button = document.createElement('button');
+                button.className = 'quiz-option';
+                button.textContent = option;
+                button.onclick = () => handleAnswer(option, currentQuestion.correctAnswer);
+                quizOptionsEl.appendChild(button);
+            });
+            nextQuizBtn.classList.add('hidden');
+        }
+
+        function handleAnswer(selectedOption, correctAnswer) {
+            if (selectedOption === correctAnswer) quizState.score++;
+
+            Array.from(quizOptionsEl.children).forEach(button => {
+                button.disabled = true;
+                if (button.textContent === correctAnswer) button.classList.add('quiz-option-correct');
+                else if (button.textContent === selectedOption) button.classList.add('quiz-option-incorrect');
+            });
+            nextQuizBtn.classList.remove('hidden');
+        }
+
+        function showQuizResult() {
+            quizOptionsEl.innerHTML = '';
+            quizQuestionEl.textContent = "Quiz Complete!";
+            quizScoreEl.textContent = `You scored ${quizState.score} out of ${quizState.questions.length}!`;
+            quizResultEl.classList.remove('hidden');
+            nextQuizBtn.classList.add('hidden');
+            
+            // Save quiz result to user data
+            currentUser.quizHistory.push({
+                score: quizState.score,
+                total: quizState.questions.length,
+                date: new Date().toISOString()
+            });
+            saveUserData();
+        }
+
+        // --- EVENT LISTENERS ---
+        document.addEventListener('DOMContentLoaded', checkLoginStatus);
+        loginBtn.addEventListener('click', login);
+        usernameInput.addEventListener('keyup', e => e.key === 'Enter' && login());
+        logoutBtn.addEventListener('click', logout);
+        
+        searchButton.addEventListener('click', performSearch);
+        searchInput.addEventListener('keyup', e => e.key === 'Enter' && performSearch());
+        closeModalBtn.addEventListener('click', () => snapshotModal.classList.add('hidden'));
+
+        flipCardBtn.addEventListener('click', () => flashcardCard.classList.toggle('flashcard-flipped'));
+        nextCardBtn.addEventListener('click', loadFlashcard);
+
+        nextQuizBtn.addEventListener('click', () => {
+            quizState.currentQuestionIndex++;
+            loadQuizQuestion();
+        });
+        restartQuizBtn.addEventListener('click', startQuiz);
+        
+    </script>
+</body>
+</html>
